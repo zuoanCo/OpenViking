@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 import {
   assessHooksFeature,
@@ -182,10 +182,11 @@ test("pluginContentHash: matches Codex's bundle fingerprint format", () => {
     writeFileSync(join(root, "hooks.json"), '{"hooks":{}}');
     writeFileSync(join(root, "scripts", "hook.mjs"), 'console.log("ok")\n');
     writeFileSync(join(root, "assets", "logo.txt"), "logo");
-    assert.equal(
-      pluginContentHash(root),
-      "sha256:a7a98904fb2558618872c47905bfad55d329cbdb968eb12f07d8d66c37800f9e",
-    );
+    // Codex hashes relative paths with the host's native directory separator.
+    const expected = sep === "\\"
+      ? "sha256:a7a98904fb2558618872c47905bfad55d329cbdb968eb12f07d8d66c37800f9e"
+      : "sha256:c909b28059ece83f4c39630e5e6a7a546856ebde798ee33d2c3ff683df31726b";
+    assert.equal(pluginContentHash(root), expected);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
